@@ -8,8 +8,9 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;600;800&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:light dark;--bg:light-dark(#ffffff,#141110);--ink:light-dark(#1b1614,#f4eeea);--red:#d2381f;--red-ink:#ffffff;--soft:light-dark(#f6efe9,#221c19);--mute:light-dark(#6b605a,#b3a8a1);--line:light-dark(#e6dcd4,#3a302b);--mustard:#f2b632}
-:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+:root{color-scheme:light;--bg:#ffffff;--ink:#1b1614;--red:#d2381f;--red-ink:#ffffff;--soft:#f6efe9;--mute:#6b605a;--line:#e6dcd4;--mustard:#f2b632}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--bg:#141110;--ink:#f4eeea;--soft:#221c19;--mute:#b3a8a1;--line:#3a302b}}
+:root[data-theme=dark]{color-scheme:dark;--bg:#141110;--ink:#f4eeea;--soft:#221c19;--mute:#b3a8a1;--line:#3a302b}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Archivo,system-ui,sans-serif;overflow-x:clip}
 h1,h2{line-height:1.05;margin:0;font-weight:800}
@@ -26,6 +27,13 @@ header .in{max-width:1240px;margin:auto;display:flex;align-items:baseline;justif
 header h1{font-size:clamp(32px,7vw,48px)}
 header p{margin:0;font-size:14px;opacity:.9}
 </style>
+<style>
+#inapp{display:none;background:var(--mustard);color:#1b1614;padding:12px 16px}
+#inapp .in{max-width:1240px;margin:auto;display:flex;gap:10px 16px;align-items:center;flex-wrap:wrap}
+#inapp p{margin:0;flex:1 1 260px;font-size:15px}
+#inapp a{background:#1b1614;color:#fff;text-decoration:none;font-weight:700;border-radius:999px;padding:11px 18px;min-height:44px;display:inline-flex;align-items:center}
+</style>
+<div id="inapp" role="region" aria-label="Aviso de navegador"><div class="in"><p id="inapp-txt"></p><a id="inapp-btn" href="#"></a></div></div>
 <header><div class="in"><h1>Cardápio 3D</h1><p>Veja o tamanho real antes de pedir</p></div></header>
 
 <style>
@@ -108,9 +116,9 @@ footer .in{max-width:1240px;margin:auto}
 <script>
 {
 const items = [
-  {id:'pao', nome:'Pão de forma', desc:'Três fatias sobrepostas. Teste de escaneamento de alimento.', src:'pao.glb'},
-  {id:'creatina', nome:'Pacote no prato', desc:'Pacote de creatina sobre prato raso. Teste de objeto grande.', src:'creatina.glb'},
-  {id:'nescau', nome:'Lata no prato', desc:'Lata pequena de achocolatado sobre o mesmo prato.', src:'nescau.glb'}
+  {id:'pao', nome:'Pão de forma', desc:'Três fatias sobrepostas. Teste de escaneamento de alimento.', src:'pao.glb', ios:'pao.usdz'},
+  {id:'creatina', nome:'Pacote no prato', desc:'Pacote de creatina sobre prato raso. Teste de objeto grande.', src:'creatina.glb', ios:'creatina.usdz'},
+  {id:'nescau', nome:'Lata no prato', desc:'Lata pequena de achocolatado sobre o mesmo prato.', src:'nescau.glb', ios:'nescau.usdz'}
 ];
 const $ = i => document.getElementById(i);
 const mv = $('mv');
@@ -124,6 +132,7 @@ function show(id){
   $('nome').textContent = it.nome;
   $('desc').textContent = it.desc;
   for (const k of ['dw','dh','dd']) $(k).textContent = '–';
+  mv.setAttribute('ios-src', it.ios);
   mv.src = it.src;
   mv.alt = 'Modelo 3D: ' + it.nome;
 }
@@ -156,8 +165,24 @@ mv.addEventListener('ar-status', e => {
   if (e.detail.status === 'failed') $('arstat').textContent = 'Não foi possível abrir a realidade aumentada neste celular. Abra o link no Chrome e confira se o Google Play Services para RA está instalado.';
   if (e.detail.status === 'session-started') $('arstat').textContent = '';
 });
+const ua = navigator.userAgent;
+const inApp = /Instagram|FBAN|FBAV|FB_IAB|Line\/|musical_ly|Bytedance|TikTok|LinkedInApp|Snapchat/i.test(ua);
+const isIOS = /iPhone|iPad|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+if (inApp) {
+  const here = location.href.replace(/^https?:\/\//, '');
+  $('inapp').style.display = 'block';
+  if (isIOS) {
+    $('inapp-txt').textContent = 'A câmera 3D não funciona dentro do Instagram. Toque nos três pontinhos e escolha “Abrir no navegador externo”, ou use o botão.';
+    $('inapp-btn').textContent = 'Abrir no Safari';
+    $('inapp-btn').href = 'x-safari-https://' + here;
+  } else {
+    $('inapp-txt').textContent = 'Para ver o prato na sua mesa, abra esta página no navegador do celular.';
+    $('inapp-btn').textContent = 'Abrir no navegador';
+    $('inapp-btn').href = 'intent://' + here.replace(/[?#].*$/, '') + (location.hash ? '?i=' + location.hash.slice(1) : '') + '#Intent;scheme=https;S.browser_fallback_url=' + encodeURIComponent(location.href) + ';end';
+  }
+}
 addEventListener('hashchange', () => show(location.hash.slice(1)));
-show(location.hash.slice(1));
+show(location.hash.slice(1) || new URLSearchParams(location.search).get('i') || '');
 }
 </script>
 </body>
