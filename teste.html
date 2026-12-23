@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Teste de RA</title>
+<style>
+body{margin:0;font:16px/1.5 system-ui,sans-serif;background:#fff;color:#1b1614;padding:16px;max-width:560px}
+h1{font-size:28px;margin:0 0 6px}
+p{margin:0 0 12px}
+a.b,button.b{display:block;background:#d2381f;color:#fff;text-decoration:none;font-weight:700;border:0;border-radius:12px;padding:16px;margin:10px 0;font-size:17px;text-align:left;width:100%}
+a.b small,button.b small{display:block;font-weight:400;opacity:.9;font-size:13px}
+#res{background:#f2b632;padding:12px;border-radius:12px;font-weight:700;display:none}
+#info{font-size:13px;color:#6b605a;white-space:pre-wrap;background:#f6efe9;padding:10px;border-radius:10px}
+model-viewer{width:100%;height:220px;background:#f6efe9;border-radius:12px}
+</style>
+</head>
+<body>
+<h1>Teste de RA</h1>
+<p>Toque em cada botão, um de cada vez. Depois de cada um, volte para esta página e anote o que aconteceu: abriu a câmera, abriu outra tela ou nada.</p>
+<p id="res" role="status"></p>
+
+<a class="b" id="A" href="#">A · Modelo de exemplo do Google<small>Abre pelo “Google Play Services para RA”</small></a>
+<a class="b" id="B" href="#">B · Nosso pão, pelo Google Play Services para RA<small>Igual ao A, com o nosso arquivo</small></a>
+<a class="b" id="C" href="#">C · Nosso pão, pelo app Google<small>Outro caminho para a mesma tela</small></a>
+<a class="b" id="D" href="#">D · Nosso pão, modo simples<small>Sem exigir RA: pode abrir só em 3D</small></a>
+<p><b>E · Dentro do navegador (WebXR)</b><br><small>Toque no botão que aparece dentro do quadro abaixo, se aparecer.</small></p>
+<model-viewer id="mv" src="pao.glb" ar ar-modes="webxr" ar-scale="fixed" camera-controls alt="Pão em 3D">
+  <button slot="ar-button" class="b" style="position:absolute;bottom:8px;left:8px;width:auto">E · Abrir câmera aqui</button>
+</model-viewer>
+
+<p style="margin-top:16px"><b>Informações do aparelho</b></p>
+<div id="info">carregando…</div>
+
+<script type="module" src="https://cdn.jsdelivr.net/npm/@google/model-viewer@4.4.0/dist/model-viewer.min.js"></script>
+<script>
+{
+const here = location.href.split('#')[0];
+const pao = new URL('pao.glb', here).href;
+const sample = 'https://raw.githubusercontent.com/KhronosGroup/glTF-Sample-Models/master/2.0/Avocado/glTF/Avocado.gltf';
+const enc = encodeURIComponent;
+const intent = (ver, q, pkg, tag) => 'intent://arvr.google.com/scene-viewer/' + ver + '?' + q +
+  '#Intent;scheme=https;package=' + pkg + ';action=android.intent.action.VIEW;S.browser_fallback_url=' + enc(here + '#falhou-' + tag) + ';end;';
+document.getElementById('A').href = intent('1.0', 'file=' + enc(sample) + '&mode=ar_only', 'com.google.ar.core', 'A');
+document.getElementById('B').href = intent('1.0', 'file=' + enc(pao) + '&mode=ar_only&resizable=false', 'com.google.ar.core', 'B');
+document.getElementById('C').href = intent('1.2', 'file=' + enc(pao) + '&mode=ar_preferred&resizable=false', 'com.google.android.googlequicksearchbox', 'C');
+document.getElementById('D').href = intent('1.0', 'file=' + enc(pao) + '&mode=3d_preferred', 'com.google.android.googlequicksearchbox', 'D');
+
+function result(){
+  const m = location.hash.match(/^#falhou-([A-D])$/);
+  const r = document.getElementById('res');
+  if (m) { r.style.display = 'block'; r.textContent = 'O botão ' + m[1] + ' falhou: o celular voltou para esta página.'; }
+}
+result(); addEventListener('hashchange', result);
+
+const info = ['Navegador: ' + navigator.userAgent, 'WebXR: ' + ('xr' in navigator ? 'existe' : 'não existe')];
+const show = () => document.getElementById('info').textContent = info.join('\n');
+show();
+if (navigator.xr) navigator.xr.isSessionSupported('immersive-ar').then(ok => { info.push('WebXR com RA: ' + (ok ? 'sim' : 'não')); show(); }).catch(e => { info.push('WebXR erro: ' + e.message); show(); });
+const mv = document.getElementById('mv');
+mv.addEventListener('load', () => { info.push('Modelo carregou. RA dentro do navegador disponível: ' + (mv.canActivateAR ? 'sim' : 'não')); show(); });
+mv.addEventListener('ar-status', e => { info.push('Status E: ' + e.detail.status); show(); });
+}
+</script>
+</body>
+</html>
