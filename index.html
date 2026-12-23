@@ -44,6 +44,15 @@ model-viewer{width:100%;height:min(62vh,560px);background:transparent;--poster-c
 .hot{display:none;background:var(--ink);color:var(--bg);font-size:13px;font-weight:600;padding:3px 8px;border-radius:999px;border:0;white-space:nowrap;pointer-events:none}
 .medidas .hot{display:block}
 .arbtn{position:absolute;left:50%;bottom:16px;transform:translateX(-50%);background:var(--red);color:var(--red-ink);border:0;border-radius:999px;padding:14px 22px;font-weight:800;font-size:17px;box-shadow:0 6px 18px #0004;min-height:48px;white-space:nowrap}
+#arTip{display:none;position:absolute;left:12px;right:12px;top:calc(env(safe-area-inset-top,0px) + 70px);background:#1b1614e6;color:#fff;font-size:16px;font-weight:600;padding:12px 14px;border-radius:14px;text-align:center}
+#arCard,#arOk{display:none;position:absolute;left:12px;right:12px;background:#1b1614e6;color:#fff;border-radius:14px;padding:10px 14px;text-align:center}
+#arCard{top:calc(env(safe-area-inset-top,0px) + 64px)}#arCard b{display:block;font-size:18px}#arCard span{font-size:15px}
+#arOk{bottom:calc(env(safe-area-inset-bottom,0px) + 24px);font-size:15px}
+#arTip{top:auto;bottom:calc(env(safe-area-inset-bottom,0px) + 24px)}
+model-viewer[ar-status="session-started"] #arCard{display:block}
+model-viewer[ar-status="session-started"][ar-tracking="not-tracking"] #arTip,model-viewer[ar-status="session-started"]:not([ar-tracking]) #arTip{display:block}
+model-viewer[ar-status="session-started"][ar-tracking="tracking"] #arOk{display:block}
+.alt{display:block;text-align:center;margin:8px 16px 0;font-size:15px;color:var(--ink);font-weight:600}
 .progress{position:absolute;left:0;right:0;top:0;height:4px;background:transparent}
 .progress i{display:block;height:100%;width:0;background:var(--red);transition:width .2s}
 .info{padding:20px 16px 24px;align-self:center}
@@ -65,14 +74,17 @@ model-viewer{width:100%;height:min(62vh,560px);background:transparent;--poster-c
 <div class="in">
   <div style="position:relative">
     <model-viewer id="mv" camera-controls touch-action="pan-y" shadow-intensity="1" shadow-softness=".8" exposure="1.05" environment-image="neutral"
-      ar ar-modes="quick-look" ar-scale="fixed" ar-placement="floor" interaction-prompt="auto" alt="Modelo 3D do item selecionado">
+      ar ar-modes="webxr quick-look" ar-scale="fixed" ar-placement="floor" interaction-prompt="auto" alt="Modelo 3D do item selecionado">
       <button slot="ar-button" class="arbtn">Ver na minha mesa</button>
       <div class="progress" slot="progress-bar"><i id="bar"></i></div>
+      <div id="arCard"><b id="arNome"></b><span id="arTam"></span></div>
+      <div id="arTip">Aponte para a mesa e mova o celular devagar, de um lado para o outro, até o item pousar.</div>
+      <div id="arOk">Arraste com um dedo para mover. Gire com dois dedos.</div>
       <button class="hot" slot="hotspot-w" data-visibility-attribute="visible" id="hw"></button>
       <button class="hot" slot="hotspot-h" data-visibility-attribute="visible" id="hh"></button>
       <button class="hot" slot="hotspot-d" data-visibility-attribute="visible" id="hd"></button>
     </model-viewer>
-    <a class="arbtn" id="arAndroid" href="#" hidden>Ver na minha mesa</a>
+    
   </div>
   <div class="info">
     <div class="chips" id="chips" role="group" aria-label="Itens"></div>
@@ -107,7 +119,7 @@ footer .in{max-width:1240px;margin:auto}
   <h2>Como usar na mesa</h2>
   <ol class="steps">
     <li><b>Escolha o item</b><span>Gire o modelo com o dedo para ver de todos os lados.</span></li>
-    <li><b>Toque em “Ver na minha mesa”</b><span>A câmera abre. Aponte para a mesa e mova o celular devagar até ela ser reconhecida.</span></li>
+    <li><b>Toque em “Ver na minha mesa”</b><span>A câmera abre em tela cheia. Com a luz acesa, aponte para a mesa e mova o celular devagar até o item pousar. Para sair, toque no X.</span></li>
     <li><b>Compare com a mão</b><span>O item aparece no tamanho real. Coloque a mão ao lado para ter noção da porção.</span></li>
   </ol>
 </section>
@@ -129,7 +141,7 @@ $('chips').innerHTML = items.map(it => `<button data-id="${it.id}" aria-pressed=
 
 function show(id){
   const it = items.find(x => x.id === id) || items[0];
-  current = it; if (typeof setAndroidLink === 'function') setAndroidLink();
+  current = it;
   for (const b of $('chips').children) b.setAttribute('aria-pressed', b.dataset.id === it.id);
   $('nome').textContent = it.nome;
   $('desc').textContent = it.desc;
@@ -144,7 +156,10 @@ mv.addEventListener('load', () => {
   const c = mv.getBoundingBoxCenter(), d = mv.getDimensions();
   const x = d.x/2, y = d.y/2, z = d.z/2;
   $('dw').textContent = cm(d.x); $('dh').textContent = cm(d.y); $('dd').textContent = cm(d.z);
+  $('arNome').textContent = current.nome;
+  $('arTam').textContent = 'Tamanho real: ' + cm(d.x) + ' × ' + cm(d.z) + ', altura ' + cm(d.y);
   $('hw').textContent = cm(d.x); $('hh').textContent = cm(d.y); $('hd').textContent = cm(d.z);
+  if (isAndroid && !mv.canActivateAR) $('arstat').textContent = 'A câmera 3D não abriu neste navegador. Use o Samsung Internet ou o Chrome atualizado, com o “Google Play Services para RA”.';
   mv.updateHotspot({name:'hotspot-w', position:`${c.x} ${c.y - y} ${c.z + z}`});
   mv.updateHotspot({name:'hotspot-h', position:`${c.x + x} ${c.y} ${c.z + z}`});
   mv.updateHotspot({name:'hotspot-d', position:`${c.x + x} ${c.y - y} ${c.z}`});
@@ -183,16 +198,8 @@ if (inApp) {
     $('inapp-btn').href = 'intent://' + here.replace(/[?#].*$/, '') + (location.hash ? '?i=' + location.hash.slice(1) : '') + '#Intent;scheme=https;S.browser_fallback_url=' + encodeURIComponent(location.href) + ';end';
   }
 }
-const isAndroid = /Android/i.test(ua);
-const glbUrl = it => new URL(it.src, location.href).href;
-const arcore = 'https://play.google.com/store/apps/details?id=com.google.ar.core';
 let current = items[0];
-function setAndroidLink(){
-  if (!isAndroid) return;
-  const q = 'file=' + encodeURIComponent(glbUrl(current)) + '&mode=ar_only&resizable=false&disable_occlusion=true&title=' + encodeURIComponent(current.nome);
-  $('arAndroid').href = 'intent://arvr.google.com/scene-viewer/1.0?' + q + '#Intent;scheme=https;package=com.google.ar.core;action=android.intent.action.VIEW;S.browser_fallback_url=' + encodeURIComponent(arcore) + ';end;';
-  $('arAndroid').hidden = false;
-}
+const isAndroid = /Android/i.test(ua);
 addEventListener('hashchange', () => { if (location.hash.startsWith('#model-viewer')) return; show(location.hash.slice(1)); });
 show(location.hash.slice(1) || new URLSearchParams(location.search).get('i') || '');
 }
